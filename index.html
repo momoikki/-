@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>性癖の瓶メーカー</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;color:#fff;font-family:'Segoe UI','Hiragino Sans',sans-serif;min-height:100vh;user-select:none;-webkit-user-select:none;transition:background .3s,color .3s}
+
+/* ── White Mode ── */
+body.white-mode{background:#f0f0f5;color:#222}
+
+/* ── Header ── */
+h1{text-align:center;padding:28px 16px 6px;font-size:1.7rem;letter-spacing:.08em;background:linear-gradient(90deg,#ff6b9d,#c084fc,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{text-align:center;color:#aaa;font-size:.85rem;margin-bottom:4px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.instructions{text-align:center;color:#555;font-size:.72rem;padding:4px 16px 16px}
+
+/* ── Grid ── */
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:14px;padding:12px 20px;max-width:800px;margin:0 auto}
+
+/* ── Bottle ── */
+.bottle-wrap{display:flex;flex-direction:column;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative}
+.bottle-wrap svg{width:68px;height:105px;filter:drop-shadow(0 2px 8px rgba(255,255,255,.06));transition:filter .4s}
+.label{font-size:.78rem;font-weight:600;margin-top:4px;text-align:center;color:#e0e0e0;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.pct{font-size:.65rem;color:#999;margin-top:1px;font-weight:500}
+
+/* ── Glow at 100% ── */
+@keyframes glow-pulse{
+  0%,100%{filter:drop-shadow(0 0 10px var(--gc)) drop-shadow(0 0 20px var(--gc))}
+  50%{filter:drop-shadow(0 0 20px var(--gc)) drop-shadow(0 0 40px var(--gc))}
+}
+.bottle-wrap.glow svg{animation:glow-pulse 2s ease-in-out infinite}
+
+/* ── Sparkles at 100% ── */
+@keyframes sparkle{
+  0%{opacity:0;transform:scale(0) rotate(0deg)}
+  50%{opacity:1;transform:scale(1) rotate(180deg)}
+  100%{opacity:0;transform:scale(0) rotate(360deg)}
+}
+.sparkle{position:absolute;width:6px;height:6px;pointer-events:none}
+.sparkle::before,.sparkle::after{content:'';position:absolute;background:#fff;border-radius:1px}
+.sparkle::before{width:6px;height:2px;top:2px;left:0}
+.sparkle::after{width:2px;height:6px;top:0;left:2px}
+
+/* ── Bubbles ── */
+@keyframes bubble-rise{
+  0%{opacity:.7;transform:translateY(0) scale(1)}
+  100%{opacity:0;transform:translateY(-70px) scale(.2)}
+}
+.bubble{position:absolute;border-radius:50%;pointer-events:none;animation:bubble-rise .9s ease-out forwards}
+
+/* ── Color Picker ── */
+.picker-backdrop{display:none;position:fixed;inset:0;z-index:50}
+.picker-backdrop.open{display:block}
+.color-picker{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#1a1a2a;border:1px solid #444;border-radius:12px;padding:8px;display:none;flex-wrap:wrap;gap:5px;width:140px;z-index:60;box-shadow:0 8px 32px rgba(0,0,0,.6)}
+.color-picker.open{display:flex}
+.color-picker::after{content:'';position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);border-left:6px solid transparent;border-right:6px solid transparent;border-top:6px solid #444}
+.swatch{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .15s}
+.swatch:hover{transform:scale(1.25);border-color:rgba(255,255,255,.6)}
+.swatch.active{border-color:#fff;transform:scale(1.2)}
+
+
+/* ── Actions ── */
+.actions{display:flex;justify-content:center;gap:10px;padding:20px 16px;flex-wrap:wrap}
+.actions button{background:#1e1e2e;color:#fff;border:1px solid #333;border-radius:8px;padding:10px 18px;font-size:.82rem;cursor:pointer;transition:background .2s,border-color .2s}
+.actions button:hover{background:#2a2a3e;border-color:#555}
+.actions button.primary{background:linear-gradient(135deg,#ff6b9d,#c084fc);border:none;font-weight:600}
+.actions button.twitter{background:#000;border:1px solid #555}
+.actions button.danger{border-color:#c0392b;color:#e74c3c}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(40,40,60,.95);color:#fff;padding:10px 28px;border-radius:10px;font-size:.82rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;backdrop-filter:blur(8px)}
+.toast.show{opacity:1}
+
+/* ── White Mode overrides ── */
+body.white-mode .subtitle{color:#666;text-shadow:none}
+body.white-mode .instructions{color:#999}
+body.white-mode .label{color:#333;text-shadow:none}
+body.white-mode .pct{color:#888}
+body.white-mode .bottle-wrap svg{filter:drop-shadow(0 2px 8px rgba(0,0,0,.1))}
+body.white-mode .sparkle::before,body.white-mode .sparkle::after{background:#c084fc}
+body.white-mode .color-picker{background:#fff;border-color:#ccc;box-shadow:0 8px 32px rgba(0,0,0,.15)}
+body.white-mode .color-picker::after{border-top-color:#ccc}
+body.white-mode .swatch:hover{border-color:rgba(0,0,0,.4)}
+body.white-mode .swatch.active{border-color:#333}
+body.white-mode .actions button{background:#fff;color:#333;border-color:#ccc}
+body.white-mode .actions button:hover{background:#eee;border-color:#aaa}
+body.white-mode .actions button.primary{background:linear-gradient(135deg,#ff6b9d,#c084fc);color:#fff;border:none}
+body.white-mode .actions button.twitter{background:#fff;color:#333;border-color:#ccc}
+body.white-mode .actions button.danger{background:#fff;border-color:#e74c3c;color:#e74c3c}
+body.white-mode .toast{background:rgba(255,255,255,.95);color:#333;box-shadow:0 4px 20px rgba(0,0,0,.15)}
+body.white-mode .theme-toggle{background:#fff;border-color:#ccc;color:#333}
+body.white-mode .theme-toggle:hover{background:#eee}
+
+/* ── Theme Toggle Button ── */
+.theme-toggle{position:fixed;top:12px;right:12px;z-index:90;background:#1e1e2e;border:1px solid #444;color:#fff;border-radius:20px;padding:6px 14px;font-size:.75rem;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.theme-toggle:hover{background:#2a2a3e;border-color:#666}
+
+/* ── Responsive ── */
+@media(max-width:520px){
+  .grid{gap:8px;padding:10px 8px}
+  .bottle-wrap svg{width:48px;height:78px}
+  .label{font-size:.6rem}
+  .pct{font-size:.52rem}
+  .actions button{padding:8px 12px;font-size:.75rem}
+}
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeToggle">☀️ ホワイト</button>
+<div id="capture">
+  <h1>性癖の瓶メーカー</h1>
+  <p class="subtitle">瓶を長押しして、あなたの性癖を注いでください</p>
+  <p class="instructions">長押し → ゲージUP ／ ダブルタップ → リセット ／ 右ダブルクリック → 色変更</p>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="actions">
+  <button class="primary" id="btnShare">🔗 URLをコピー</button>
+  <button id="btnImage">📷 画像保存</button>
+  <button class="twitter" id="btnTwitter">𝕏 シェア</button>
+  <button class="danger" id="btnReset">↩ 全リセット</button>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="picker-backdrop" id="pickerBackdrop"></div>
+
+<script>
+// =============================================
+// Data
+// =============================================
+const BOTTLES = [
+  'イチャイチャ','キス','Dキス','フェザータッチ','クンニ','手マン',
+  '手コキ','クリイキ','中イキ','脳イキ','潮吹き','おもちゃ',
+  'フェラ','イラマチオ','アナル','生/中出し','ごっくん','複数プレイ',
+  '拘束/緊縛','スパンキング','首絞め','目隠し','焦らし','調教',
+  '言葉責め','乳首','オホ声','オナホ扱い','汗だく','飲尿',
+  'レイプ','コスプレ','鏡の前','野外','ハメ撮り'
+];
+
+// Categories for radar chart (indices into BOTTLES) 7×5
+const CATEGORIES = {
+  'ソフト系':   [0,1,2,3,4,5],
+  'テク系':     [6,7,8,9,10,11],
+  'ハード系':   [12,13,14,15,16,17],
+  'SM系':       [18,19,20,21,22,23],
+  'フェチ系':   [24,25,26,27,28,29],
+  'シチュ系':   [30,31,32,33,34]
+};
+
+const CAT_COLORS = {
+  'ソフト系':  '#ff80ab',
+  'テク系':    '#82b1ff',
+  'ハード系':  '#ff9e80',
+  'SM系':      '#b388ff',
+  'フェチ系':  '#ffff8d',
+  'シチュ系':  '#a7ffeb'
+};
+
+const DEFAULT_COLORS = [
+  // ソフト系 (6)
+  '#ff80ab','#ff6b9d','#f48fb1','#ffcdd2','#ef9a9a','#f06292',
+  // テク系 (6)
+  '#82b1ff','#90caf9','#81d4fa','#80d8ff','#84ffff','#80deea',
+  // ハード系 (6)
+  '#ff9e80','#ffab91','#ffcc80','#ffd180','#ffe082','#fff59d',
+  // SM系 (6)
+  '#b388ff','#b39ddb','#ce93d8','#ea80fc','#9fa8da','#8c9eff',
+  // フェチ系 (6)
+  '#ffff8d','#f4ff81','#ccff90','#a5d6a7','#00e676','#76ff03',
+  // シチュ系 (5)
+  '#a7ffeb','#1de9b6','#00e5ff','#00b0ff','#448aff'
+];
+
+const PICKER_COLORS = [
+  '#ff1744','#ff6b9d','#f50057','#ff80ab','#e040fb','#ea80fc',
+  '#7c4dff','#b388ff','#536dfe','#8c9eff','#448aff','#82b1ff',
+  '#00b0ff','#80d8ff','#00e5ff','#84ffff','#1de9b6','#a7ffeb',
+  '#00e676','#b9f6ca','#76ff03','#ccff90','#ffea00','#fff59d',
+  '#ffc400','#ffe082','#ff9100','#ffd180','#ff3d00','#ff9e80',
+  '#ffffff','#b0bec5','#78909c','#546e7a'
+];
+
+let levels = new Array(BOTTLES.length).fill(0);
+let colors = BOTTLES.map((_, i) => DEFAULT_COLORS[i % DEFAULT_COLORS.length]);
+let pressInterval = null;
+let activePicker = -1;
+
+// =============================================
+// LocalStorage
+// =============================================
+function save() {
+  localStorage.setItem('seiheki', JSON.stringify({ levels, colors }));
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem('seiheki'));
+    if (d && d.levels?.length === BOTTLES.length) {
+      levels = d.levels;
+      colors = d.colors || colors;
+    }
+  } catch(e) {}
+}
+load();
+
+// URL override
+(function loadURL() {
+  const d = new URLSearchParams(location.search).get('d');
+  if (!d) return;
+  try {
+    const parts = atob(d).split(';');
+    const v = parts[0].split(',').map(Number);
+    for (let i = 0; i < Math.min(v.length, BOTTLES.length); i++)
+      levels[i] = Math.min(100, Math.max(0, v[i]));
+    if (parts[1]) {
+      const c = parts[1].split(',');
+      for (let i = 0; i < Math.min(c.length, BOTTLES.length); i++)
+        if (c[i]) colors[i] = c[i];
+    }
+  } catch(e) {}
+})();
+
+// =============================================
+// SVG Bottle
+// =============================================
+function bottleSVG(i) {
+  const c = colors[i];
+  const lv = levels[i];
+  const wm = isWhiteMode();
+  const fH = 72 * lv / 100;
+  const fY = 96 - fH;
+
+  // Wavy surface
+  const wave = lv > 0 ? `<path d="M8,${fY} Q18,${fY-3} 30,${fY} Q42,${fY+3} 52,${fY}" fill="${c}" opacity=".45"/>` : '';
+
+  // Theme-aware colors
+  const glassFill0 = wm ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.14)';
+  const glassFilm = wm ? 'rgba(0,0,0,.02)' : 'rgba(255,255,255,.03)';
+  const glassFill1 = wm ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.09)';
+  const stroke = wm ? 'rgba(0,0,0,.25)' : 'rgba(255,255,255,.22)';
+  const neckFill = wm ? 'rgba(0,0,0,.04)' : 'rgba(255,255,255,.05)';
+  const neckStroke = wm ? 'rgba(0,0,0,.18)' : 'rgba(255,255,255,.18)';
+  const capFill = wm ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.12)';
+  const capStroke = wm ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.25)';
+  const shine1 = wm ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.13)';
+  const shine2 = wm ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.07)';
+
+  return `<svg viewBox="0 0 60 120" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="lq${i}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${c}" stop-opacity=".9"/>
+      <stop offset="100%" stop-color="${c}" stop-opacity=".45"/>
+    </linearGradient>
+    <clipPath id="cp${i}">
+      <path d="M13,25 Q10,28 10,33 L8,90 Q8,98 16,100 L44,100 Q52,98 52,90 L50,33 Q50,28 47,25 Z"/>
+    </clipPath>
+    <linearGradient id="gl${i}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${glassFill0}"/>
+      <stop offset="50%" stop-color="${glassFilm}"/>
+      <stop offset="100%" stop-color="${glassFill1}"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Liquid -->
+  ${lv > 0 ? `<g clip-path="url(#cp${i})">
+    <rect x="5" y="${fY}" width="50" height="${fH + 6}" fill="url(#lq${i})"/>
+    ${wave}
+  </g>` : ''}
+
+  <!-- Glass body -->
+  <path d="M13,25 Q10,28 10,33 L8,90 Q8,98 16,100 L44,100 Q52,98 52,90 L50,33 Q50,28 47,25 Z"
+        fill="url(#gl${i})" stroke="${stroke}" stroke-width=".9"/>
+
+  <!-- Neck -->
+  <rect x="20" y="7" width="20" height="19" rx="2"
+        fill="${neckFill}" stroke="${neckStroke}" stroke-width=".8"/>
+
+  <!-- Cap -->
+  <rect x="17" y="2" width="26" height="7" rx="3.5"
+        fill="${capFill}" stroke="${capStroke}" stroke-width=".7"/>
+
+  <!-- Glass shine -->
+  <path d="M16,32 Q14,58 16,88" stroke="${shine1}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M20,35 Q19,50 20,62" stroke="${shine2}" stroke-width=".8" fill="none" stroke-linecap="round"/>
+</svg>`;
+}
+
+// =============================================
+// Bubbles
+// =============================================
+function spawnBubble(wrap, color) {
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  const size = 3 + Math.random() * 6;
+  const left = 18 + Math.random() * 36;
+  const bottom = 10 + Math.random() * 40;
+  b.style.cssText = `width:${size}px;height:${size}px;left:${left}px;bottom:${bottom}px;background:${color};opacity:.5;box-shadow:0 0 ${size}px ${color};`;
+  wrap.appendChild(b);
+  b.addEventListener('animationend', () => b.remove());
+}
+
+// =============================================
+// Sparkles (100% effect)
+// =============================================
+let sparkleIntervals = {};
+
+function startSparkles(wrap, idx) {
+  if (sparkleIntervals[idx]) return;
+  sparkleIntervals[idx] = setInterval(() => {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    const x = 10 + Math.random() * 52;
+    const y = 5 + Math.random() * 100;
+    s.style.cssText = `left:${x}px;top:${y}px;animation:sparkle ${.6 + Math.random() * .6}s ease forwards;`;
+    s.querySelector  // style sparkle color
+    wrap.appendChild(s);
+    s.addEventListener('animationend', () => s.remove());
+  }, 300);
+}
+
+function stopSparkles(idx) {
+  if (sparkleIntervals[idx]) {
+    clearInterval(sparkleIntervals[idx]);
+    delete sparkleIntervals[idx];
+  }
+}
+
+// =============================================
+// Render
+// =============================================
+const grid = document.getElementById('grid');
+
+function render() {
+  grid.innerHTML = '';
+  Object.keys(sparkleIntervals).forEach(k => stopSparkles(k));
+
+  BOTTLES.forEach((name, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'bottle-wrap';
+    wrap.style.setProperty('--gc', colors[i]);
+    if (levels[i] >= 100) wrap.classList.add('glow');
+
+    wrap.innerHTML =
+      bottleSVG(i) +
+      `<span class="label">${name}</span>` +
+      `<span class="pct">${levels[i]}%</span>`;
+
+    if (levels[i] >= 100) {
+      requestAnimationFrame(() => startSparkles(wrap, i));
+    }
+
+    // ── Long press to fill ──
+    let fillInterval = null;
+    const startFill = (e) => {
+      e.preventDefault();
+      if (fillInterval) return;
+      fillInterval = setInterval(() => {
+        if (levels[i] < 100) {
+          levels[i] = Math.min(100, levels[i] + 2);
+          refreshBottle(wrap, i);
+          spawnBubble(wrap, colors[i]);
+        }
+        if (levels[i] >= 100) {
+          stopFill();
+          wrap.classList.add('glow');
+          startSparkles(wrap, i);
+        }
+      }, 50);
+    };
+    const stopFill = () => {
+      if (fillInterval) { clearInterval(fillInterval); fillInterval = null; }
+      save();
+    };
+
+    // ── Double tap to reset ──
+    let lastTap = 0;
+    const onTapEnd = () => {
+      const now = Date.now();
+      if (now - lastTap < 320) {
+        levels[i] = 0;
+        refreshBottle(wrap, i);
+        wrap.classList.remove('glow');
+        stopSparkles(i);
+        save();
+      }
+      lastTap = now;
+    };
+
+    // Mouse
+    wrap.addEventListener('mousedown', (e) => { if (e.button === 0) startFill(e); });
+    wrap.addEventListener('mouseup', (e) => { if (e.button === 0) { stopFill(); onTapEnd(); } });
+    wrap.addEventListener('mouseleave', stopFill);
+
+    // Touch
+    wrap.addEventListener('touchstart', startFill, { passive: false });
+    wrap.addEventListener('touchend', (e) => { e.preventDefault(); stopFill(); onTapEnd(); });
+    wrap.addEventListener('touchcancel', stopFill);
+
+    // Right double-click → color picker
+    let lastRightClick = 0;
+    wrap.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const now = Date.now();
+      if (now - lastRightClick < 400) openPicker(wrap, i);
+      lastRightClick = now;
+    });
+
+    grid.appendChild(wrap);
+  });
+}
+
+function refreshBottle(wrap, i) {
+  const svg = wrap.querySelector('svg');
+  const pct = wrap.querySelector('.pct');
+  const temp = document.createElement('div');
+  temp.innerHTML = bottleSVG(i);
+  wrap.replaceChild(temp.firstElementChild, svg);
+  pct.textContent = levels[i] + '%';
+  wrap.style.setProperty('--gc', colors[i]);
+}
+
+render();
+
+// =============================================
+// Color Picker
+// =============================================
+const pickerBackdrop = document.getElementById('pickerBackdrop');
+
+function openPicker(wrap, idx) {
+  closePicker();
+  activePicker = idx;
+
+  const picker = document.createElement('div');
+  picker.className = 'color-picker open';
+  picker.id = 'activePicker';
+
+  PICKER_COLORS.forEach(c => {
+    const sw = document.createElement('div');
+    sw.className = 'swatch' + (c === colors[idx] ? ' active' : '');
+    sw.style.background = c;
+    sw.addEventListener('click', (e) => {
+      e.stopPropagation();
+      colors[idx] = c;
+      save();
+      closePicker();
+      // Re-render just this bottle
+      refreshBottle(wrap, idx);
+      // Update glow color
+      if (levels[idx] >= 100) {
+        wrap.style.setProperty('--gc', c);
+      }
+    });
+    picker.appendChild(sw);
+  });
+
+  wrap.appendChild(picker);
+  pickerBackdrop.classList.add('open');
+}
+
+function closePicker() {
+  const p = document.getElementById('activePicker');
+  if (p) p.remove();
+  pickerBackdrop.classList.remove('open');
+  activePicker = -1;
+}
+
+pickerBackdrop.addEventListener('click', closePicker);
+
+// =============================================
+// Share
+// =============================================
+function encodeState() {
+  return btoa(levels.join(',') + ';' + colors.join(','));
+}
+
+document.getElementById('btnShare').addEventListener('click', () => {
+  const url = location.origin + location.pathname + '?d=' + encodeState();
+  navigator.clipboard.writeText(url)
+    .then(() => showToast('URLをコピーしました！'))
+    .catch(() => prompt('URLをコピー:', url));
+});
+
+document.getElementById('btnImage').addEventListener('click', async () => {
+  showToast('画像を生成中...');
+  try {
+    if (!window.html2canvas) {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+      document.head.appendChild(s);
+      await new Promise((r, j) => { s.onload = r; s.onerror = j; });
+    }
+    const c = await html2canvas(document.getElementById('capture'), { backgroundColor: isWhiteMode() ? '#f0f0f5' : '#0a0a0a', scale:2 });
+    const a = document.createElement('a');
+    a.download = '性癖の瓶.png';
+    a.href = c.toDataURL();
+    a.click();
+    showToast('画像を保存しました！');
+  } catch(e) { showToast('画像生成に失敗しました'); }
+});
+
+document.getElementById('btnTwitter').addEventListener('click', () => {
+  const url = location.origin + location.pathname + '?d=' + encodeState();
+  const text = '性癖の瓶メーカーで自分の性癖を可視化しました！';
+  window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (!confirm('全てのゲージをリセットしますか？')) return;
+  levels.fill(0);
+  save();
+  render();
+  showToast('全てリセットしました');
+});
+
+// =============================================
+// Toast
+// =============================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function isWhiteMode() {
+  return document.body.classList.contains('white-mode');
+}
+
+// =============================================
+// Theme Toggle
+// =============================================
+const themeToggle = document.getElementById('themeToggle');
+
+// Restore saved theme
+if (localStorage.getItem('seiheki_theme') === 'white') {
+  document.body.classList.add('white-mode');
+  themeToggle.textContent = '🌙 ブラック';
+}
+
+themeToggle.addEventListener('click', () => {
+  const white = document.body.classList.toggle('white-mode');
+  themeToggle.textContent = white ? '🌙 ブラック' : '☀️ ホワイト';
+  localStorage.setItem('seiheki_theme', white ? 'white' : 'dark');
+  render();
+});
+</script>
+</body>
+</html>
